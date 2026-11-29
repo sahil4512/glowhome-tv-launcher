@@ -803,17 +803,21 @@ class SettingsPanel(activity: MainActivity) : Overlay(activity) {
         !HomeRedirect.isFireOs(ctx) -> "Not needed on this device"
         !p.redirectEnabled -> "Off"
         !HomeRedirect.hasUsageAccess(ctx) -> "On · needs one-time access"
+        !HomeRedirect.canOpenFromBackground(ctx) -> "On · needs overlay access"
         else -> "On"
     }
 
     private fun applyRedirect() = HomeRedirect.apply(ctx, p)
 
     /** Overlay access: the system screen where the TV has one, otherwise the one-time ADB command. */
-    private fun askOverlayAccess() {
+    private fun askOverlayAccess(forRedirect: Boolean = false) {
         if (HomeRedirect.openOverlaySettings(activity)) return
-        activity.openOverlay(ConfirmOverlay(activity, "Allow GlowHome to cover Amazon Home",
+        val title = if (forRedirect) "Allow GlowHome to open over Amazon Home" else "Allow GlowHome to cover Amazon Home"
+        val until = if (forRedirect) "Until then this Fire TV blocks the Home button redirect and stays on Amazon Home."
+            else "Until then the cover stays off and Amazon Home shows as before."
+        activity.openOverlay(ConfirmOverlay(activity, title,
             "This TV has no on-screen switch for it. Run this once from a computer on the same network:\n\n" +
-                "${HomeRedirect.overlayCommand(ctx)}\n\nUntil then the cover stays off and Amazon Home shows as before. " +
+                "${HomeRedirect.overlayCommand(ctx)}\n\n$until " +
                 "tools/aura-setup does this for you.",
             listOf("OK" to { reload() })))
     }
@@ -835,6 +839,7 @@ class SettingsPanel(activity: MainActivity) : Overlay(activity) {
             } else {
                 p.redirectEnabled = on
                 applyRedirect()
+                if (on && !HomeRedirect.canOpenFromBackground(ctx)) askOverlayAccess(forRedirect = true)
             }
         }
         items += Toggle("Open GlowHome After Restart", "Open once when Fire TV finishes starting up",
@@ -842,6 +847,12 @@ class SettingsPanel(activity: MainActivity) : Overlay(activity) {
         val access = HomeRedirect.hasUsageAccess(ctx)
         items += Info("Usage access", if (access) "Granted ✓" else "Not granted")
         if (!access) items += Info("Grant it once from a computer:\n${HomeRedirect.usageAccessCommand(ctx)}", "")
+        if (HomeRedirect.overlayNeededToOpen(Build.VERSION.SDK_INT)) {
+            // Android 10+ (Fire OS 8): without it the system silently blocks every redirect.
+            val canOpen = HomeRedirect.canOpenFromBackground(ctx)
+            items += Info("Overlay access", if (canOpen) "Granted ✓" else "Not granted · required on this Fire TV")
+            if (!canOpen) items += Action("Allow Overlay Access", "Without it Home stays on Amazon Home") { askOverlayAccess(forRedirect = true) }
+        }
         items += Choice("Detection Speed", HomeRedirect.SPEED_NAMES, { p.redirectSpeed }, { p.redirectSpeed = it; applyRedirect() },
             "Fire OS holds app switches for about 5 s after Home; faster detection mainly helps after Back")
         val overlay = CoverOverlay.permitted(ctx)
