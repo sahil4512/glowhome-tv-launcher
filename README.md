@@ -30,7 +30,13 @@ Step-by-step: [Quick install (no computer)](#quick-install-no-computer) ·
 
 ![GlowHome TV home screen on a Fire TV](docs/home.png)
 
-## ✨ New in 0.8.1
+## ✨ New in 0.8.2
+
+| | |
+|---|---|
+| 🔥 **Home button on Fire OS 8** (Fire TV Stick 4K Max and newer) | Fire OS 8 blocked GlowHome from opening when you pressed Home. Allow overlay access once (`adb shell appops set com.auratv.launcher SYSTEM_ALERT_WINDOW allow`) and Home opens GlowHome again. *Settings → Home Button* shows whether it's allowed. [How to set it up](#fire-tv) |
+
+**Also in 0.8.1:**
 
 | | |
 |---|---|
