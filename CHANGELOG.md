@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.8.2 — Home button fix for Fire OS 8 (2026-11-29)
+
+- **Fire OS 8 Home button fix.** On Android 10 and later (Fire OS 8, e.g. Fire TV Stick 4K Max 2nd gen)
+  the system silently blocked GlowHome's redirect from opening GlowHome, so Home stayed on Amazon Home.
+  The redirect now needs overlay access there (`adb shell appops set com.auratv.launcher SYSTEM_ALERT_WINDOW allow`,
+  which `aura-setup` already grants). Settings → Home Button shows *Overlay access* on these TVs, asks for it
+  when you turn the redirect on, and the summary says *On · needs overlay access* until it is granted.
+  The redirect also logs why when the start is blocked. Verified on an Android 10 emulator (blocked without
+  overlay access, GlowHome in about 5 s with it); not yet tested on a real Fire OS 8 device.
+
 ## 0.8.1 — Hide Amazon Home while switching (2026-11-27)
 
 Version code 21.

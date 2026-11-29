@@ -30,7 +30,13 @@ Step-by-step: [Quick install (no computer)](#quick-install-no-computer) ·
 
 ![GlowHome TV home screen on a Fire TV](docs/home.png)
 
-## ✨ New in 0.8.1
+## ✨ New in 0.8.2
+
+| | |
+|---|---|
+| 🔥 **Home button on Fire OS 8** (Fire TV Stick 4K Max and newer) | Fire OS 8 blocked GlowHome from opening when you pressed Home. Allow overlay access once (`adb shell appops set com.auratv.launcher SYSTEM_ALERT_WINDOW allow`) and Home opens GlowHome again. *Settings → Home Button* shows whether it's allowed. [How to set it up](#fire-tv) |
+
+**Also in 0.8.1:**
 
 | | |
 |---|---|
@@ -224,6 +230,13 @@ turn it on:
    ```bash
    adb -s <tv-ip>:5555 shell appops set com.auratv.launcher GET_USAGE_STATS allow
    ```
+   On **Fire OS 8** (Android 11, for example the Fire TV Stick 4K Max 2nd gen, 4K 2nd gen and newer
+   Cubes), also allow overlay access. Android 10 and later silently block an app in the background from
+   opening itself unless it has this permission, so without it Home always stays on Amazon Home:
+   ```bash
+   adb -s <tv-ip>:5555 shell appops set com.auratv.launcher SYSTEM_ALERT_WINDOW allow
+   ```
+   *Settings → System → Home Button* shows *Overlay access* on these TVs; it must say *Granted*.
 2. In Aura: **Settings → System → Home Button → Open GlowHome With the Home Button → On.**
 3. Press Home. Amazon Home appears briefly, then GlowHome comes up.
 
@@ -427,7 +440,7 @@ NASA), and only while GlowHome is your chosen screensaver.
 |---|---|
 | `adb connect` fails | Check the IP, that the computer and TV are on the same network, and that ADB / USB debugging is on. Some TVs need the "Allow USB debugging?" prompt answered on screen |
 | Install fails with a signature error | A copy signed with a different key is installed. Uninstall it first (see [Uninstall](#uninstall)) |
-| Fire TV: Home still opens Amazon Home | Settings → System → Home Button must be **On** and *Usage access* must say *Granted* (run the `appops` command above) |
+| Fire TV: Home still opens Amazon Home | Settings → System → Home Button must be **On** and *Usage access* must say *Granted* (run the `appops` command above). On Fire OS 8, *Overlay access* must say *Granted* too |
 | Fire TV: Home takes about 5 seconds | Expected; see [Fire TV](#fire-tv). Try instant mode |
 | Fire TV: Home flips between two launchers | Another redirect app (Launcher Hijack, etc.) is running. Turn one off |
 | An app is missing | It may be hidden (Settings → Apps → Hidden Apps), or turn on *Show System Utilities*, or choose *Refresh App List* |

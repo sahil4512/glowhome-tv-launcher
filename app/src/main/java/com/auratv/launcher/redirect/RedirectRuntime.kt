@@ -30,6 +30,11 @@ object RedirectRuntime {
             .putExtra(HomeRedirect.EXTRA_SOURCE, source)
             .putExtra(HomeRedirect.EXTRA_DETECTED_AT, detectedAt)
             .putExtra(HomeRedirect.EXTRA_REQUESTED_AT, requestedAt)
+        if (!HomeRedirect.canOpenFromBackground(ctx)) {
+            // Android 10+: the system drops this start without an exception; say why in the log.
+            Log.w(TAG, "Android ${android.os.Build.VERSION.SDK_INT} blocks opening GlowHome from the background " +
+                "until overlay access is allowed: ${HomeRedirect.overlayCommand(ctx)}")
+        }
         val start: () -> Unit = {
             try {
                 ctx.startActivity(i)

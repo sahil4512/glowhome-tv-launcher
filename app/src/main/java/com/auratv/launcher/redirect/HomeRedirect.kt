@@ -155,6 +155,17 @@ object HomeRedirect {
         return list.split(':').any { it.equals(me, ignoreCase = true) }
     }
 
+    /**
+     * Android 10+ (Fire OS 8, e.g. Fire TV Stick 4K Max 2nd gen) silently drops activity starts from a
+     * background service. The redirect runs in one, so there it only works once GlowHome may draw over
+     * other apps (the documented exemption). Fire OS 5–7 (Android 5.1–9) don't need it. Pure (unit tested).
+     */
+    fun overlayNeededToOpen(sdk: Int): Boolean = sdk >= 29
+
+    /** Can the ":redirect" service bring GlowHome to the front on this TV right now? */
+    fun canOpenFromBackground(ctx: Context): Boolean =
+        !overlayNeededToOpen(Build.VERSION.SDK_INT) || CoverOverlay.permitted(ctx)
+
     fun usageAccessCommand(ctx: Context) = "adb shell appops set ${ctx.packageName} GET_USAGE_STATS allow"
 
     fun overlayCommand(ctx: Context) = "adb shell appops set ${ctx.packageName} SYSTEM_ALERT_WINDOW allow"
