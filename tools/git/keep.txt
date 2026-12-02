@@ -1,0 +1,1 @@
+# Long-lived branches the repo check never cleans (main is always kept). One per line.

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Refuse direct pushes to main/master: changes reach it only through a merged PR on GitHub.
+# (Free private GitHub repos can't use branch protection, so this guard does it locally.)
+# Escape hatch for a deliberate one-off: ALLOW_MAIN_PUSH=1 git push ...
+while read -r local_ref local_sha remote_ref remote_sha; do
+  case "$remote_ref" in
+    refs/heads/main|refs/heads/master)
+      if [ "${ALLOW_MAIN_PUSH:-}" != "1" ]; then
+        echo "pre-push: pushing to ${remote_ref#refs/heads/} is blocked. Push your branch and open a PR (gh pr create)." >&2
+        exit 1
+      fi ;;
+  esac
+done
+exit 0
