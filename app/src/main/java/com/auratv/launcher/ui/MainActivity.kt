@@ -280,9 +280,8 @@ class MainActivity : Activity() {
         noteUserActivity() // motion runs again for a while whenever Home comes back
         refreshRecents()
         updateWifiChip()
-        // Screensaver photos are fetched only if Aura is actually the TV's chosen screensaver.
-        if (com.auratv.launcher.screensaver.ScreensaverPhotos.isChosenScreensaver(this))
-            com.auratv.launcher.screensaver.ScreensaverPhotos.refreshIfStale(this, prefs)
+        // Screensaver photos and clips are downloaded only while the screensaver
+        // is on screen (AuraDreamService), never from Home, so Home costs nothing extra.
         @Suppress("DEPRECATION")
         registerReceiver(netReceiver, android.content.IntentFilter(android.net.ConnectivityManager.CONNECTIVITY_ACTION))
     }

@@ -5,6 +5,7 @@ import android.graphics.Color
 import android.graphics.drawable.GradientDrawable
 import android.service.dreams.DreamService
 import android.text.format.DateFormat
+import android.util.Log
 import android.view.Gravity
 import android.view.View
 import android.widget.FrameLayout
@@ -12,6 +13,7 @@ import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
 import com.auratv.launcher.AuraApp
+import com.auratv.launcher.ui.MinuteTicker
 import com.auratv.launcher.ui.Style
 import com.auratv.launcher.util.Bg
 import com.auratv.launcher.util.Dp
@@ -34,11 +36,30 @@ class AuraDreamService : DreamService() {
     private lateinit var wall: WallpaperView
     private lateinit var title: TextView
     private lateinit var credit: TextView
+    private lateinit var clock: TextClock
+    private lateinit var date: TextClock
+    /**
+     * The TCL TV stops sending the system's minute tick after a standby, which froze Home's clock;
+     * the screensaver's TextClocks would freeze the same way, so they get Home's own [MinuteTicker].
+     */
+    private val clockTicker = MinuteTicker {
+        // Re-setting a TextClock's format makes it re-read the time.
+        if (::clock.isInitialized) for (c in listOf(clock, date)) c.format12Hour = c.format12Hour
+    }
     private val catalog by lazy { WallpaperCatalog(this) }
     private var items: List<Pair<String, ScreensaverPhotos.Cached?>> = emptyList()
     private var index = 0
     private var token = 0
+    private var failures = 0
     private val next = Runnable { showNext(animate = true) }
+
+    // Video clips: a clip, then PHOTOS_BETWEEN photos, then the next clip.
+    private lateinit var fade: View
+    private var clips: List<VideoClips.Clip> = emptyList()
+    private var clipIndex = 0
+    private var photosSinceClip = PHOTOS_BETWEEN // start with a clip when there is one
+    private var videosOk = true
+    private var playingClip = false
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
@@ -60,12 +81,12 @@ class AuraDreamService : DreamService() {
                 intArrayOf(Color.argb(190, 0, 0, 0), Color.argb(60, 0, 0, 0), Color.TRANSPARENT))
         }
         val is24 = when (prefs.clockFormat) { 1 -> false; 2 -> true; else -> DateFormat.is24HourFormat(this) }
-        val clock = TextClock(this).apply {
+        clock = TextClock(this).apply {
             sizeDp(64f); typeface = Style.LIGHT; includeFontPadding = false; setTextColor(Color.WHITE)
             val f = if (is24) "HH:mm" else "h:mm"
             format12Hour = f; format24Hour = f
         }
-        val date = TextClock(this).apply {
+        date = TextClock(this).apply {
             sizeDp(13f); typeface = Style.MEDIUM; letterSpacing = 0.2f; isAllCaps = true; setTextColor(Color.argb(220, 255, 255, 255))
             format12Hour = "EEEE  d MMMM"; format24Hour = "EEEE  d MMMM"
         }
@@ -88,9 +109,12 @@ class AuraDreamService : DreamService() {
             addView(title, LinearLayout.LayoutParams(-2, -2))
             addView(credit, LinearLayout.LayoutParams(-2, -2).apply { topMargin = 4.dp })
         }
+        // Black layer faded in and out between a clip and a photo (a SurfaceView can't fade itself).
+        fade = View(this).apply { setBackgroundColor(Color.BLACK); alpha = 0f }
         val root = FrameLayout(this).apply {
             setBackgroundColor(Color.BLACK)
             addView(wall, FrameLayout.LayoutParams(-1, -1))
+            addView(fade, FrameLayout.LayoutParams(-1, -1))
             addView(shade, FrameLayout.LayoutParams(-1, 220.dp, Gravity.BOTTOM))
             // Clock on the left, the photo's title and credit on the right taking the remaining width.
             addView(LinearLayout(this@AuraDreamService).apply {
@@ -107,10 +131,57 @@ class AuraDreamService : DreamService() {
         super.onDreamingStarted()
         val prefs = (application as AuraApp).prefs
         load()
+        clips = VideoClips.cached(this)
+        clockTicker.start()
         wall.onShown()
         showNext(animate = false)
-        // Top up the cache in the background; new photos join the rotation on the next change.
+        // Downloads happen only now, while the screensaver shows (never from Home): photos, then clips.
+        // New ones join the rotation on the next change.
         ScreensaverPhotos.refreshIfStale(this, prefs) { if (isDreaming()) load() }
+        VideoClips.refreshIfStale(this) { if (isDreaming()) clips = VideoClips.cached(this) }
+    }
+
+    private fun showNext(animate: Boolean) {
+        Bg.main.removeCallbacks(next)
+        if (videosOk && clips.isNotEmpty() && photosSinceClip >= PHOTOS_BETWEEN) {
+            photosSinceClip = 0
+            fadeThrough(animate) { playClip(clips[clipIndex++ % clips.size]) }
+        } else {
+            photosSinceClip++
+            if (playingClip) fadeThrough(true) { playingClip = false; wall.hideVideo(); showPhoto(animate = false) }
+            else showPhoto(animate)
+        }
+    }
+
+    /** Fades to black, runs [then], and fades back in (plain [then] for the first item). */
+    private fun fadeThrough(animate: Boolean, then: () -> Unit) {
+        if (!animate) { then(); return }
+        fade.animate().alpha(1f).setDuration(500).withEndAction {
+            if (!isDreaming()) return@withEndAction
+            then()
+            fade.animate().alpha(0f).setStartDelay(250).setDuration(700).start()
+        }.start()
+    }
+
+    private fun playClip(clip: VideoClips.Clip) {
+        playingClip = true
+        title.text = VideoFeeds.tidyTitle(clip.title) // also tidies titles saved before the cleaner existed
+        credit.text = PhotoFeeds.creditLine(clip.credit)
+        Log.i("AuraScreensaver", "showing clip: ${clip.credit} | ${clip.title} (${clip.seconds}s)")
+        wall.showVideo(clip.file.path, object : com.auratv.launcher.wallpaper.VideoLoopPlayer.Listener {
+            override fun onVideoSize(width: Int, height: Int) {}
+            override fun onStruggling(dropPercent: Int) {
+                // This TV can't keep up: photos only for the rest of this session.
+                Log.w("AuraScreensaver", "video dropping $dropPercent% of frames: photos only")
+                videosOk = false
+                showNext(animate = true)
+            }
+            override fun onError(message: String) {
+                Log.w("AuraScreensaver", "clip failed ($message): ${clip.file.name}")
+                showNext(animate = true)
+            }
+        }, clip.zoom)
+        Bg.main.postDelayed(next, clip.seconds.coerceIn(15, 90) * 1000L)
     }
 
     private fun isDreaming() = ::wall.isInitialized && wall.isAttachedToWindow
@@ -118,15 +189,16 @@ class AuraDreamService : DreamService() {
     private fun load() {
         val photos = ScreensaverPhotos.cached(this)
         val prefs = (application as AuraApp).prefs
-        items = if (photos.isNotEmpty() && prefs.screensaverSource != ScreensaverPhotos.SOURCE_AURA) {
-            photos.map { ("file:" + it.file.path) to it }
+        items = if (photos.isNotEmpty() && ScreensaverPhotos.source(prefs) != ScreensaverPhotos.SOURCE_AURA) {
+            photos.map { ("file:" + it.file.path) to it } // photos not shown yet come first
         } else {
             catalog.all(prefs.importedWallpapers).map { it.id to null }.shuffled()
         }
-        if (index >= items.size) index = 0
+        // Start from the top each time the list is (re)read, so new photos show before repeats.
+        index = 0
     }
 
-    private fun showNext(animate: Boolean) {
+    private fun showPhoto(animate: Boolean) {
         Bg.main.removeCallbacks(next)
         val item = items.getOrNull(index) ?: return
         index = (index + 1) % items.size.coerceAtLeast(1)
@@ -138,8 +210,19 @@ class AuraDreamService : DreamService() {
                 if (t != token || !isDreaming()) return@post
                 if (bmp != null) {
                     wall.setImage(bmp, animate = true, zoom = animate, durationMs = if (animate) 1800 else 600)
-                    title.text = item.second?.title ?: ""
-                    credit.text = item.second?.credit?.let { if (it.isNotEmpty()) "© $it" else "" } ?: ""
+                    // Cleaned here too: captions cached before the parser decoded HTML codes.
+                    title.text = PhotoFeeds.cleanText(item.second?.title.orEmpty())
+                    credit.text = PhotoFeeds.creditLine(item.second?.credit.orEmpty())
+                    failures = 0
+                    item.second?.let { ScreensaverPhotos.markSeen(this, it.file) }
+                    Log.i("AuraScreensaver", "showing: ${item.second?.credit.orEmpty()} | ${item.second?.title ?: item.first}")
+                } else if (++failures <= items.size) {
+                    // The photo is gone (a refresh replaced the cache): re-read the list and move on
+                    // now, instead of leaving the old picture up for another minute.
+                    Log.i("AuraScreensaver", "could not show ${item.first}; reloading the list")
+                    load()
+                    Bg.main.postDelayed(next, 1_000)
+                    return@post
                 }
                 Bg.main.postDelayed(next, ROTATE_MS)
             }
@@ -148,17 +231,22 @@ class AuraDreamService : DreamService() {
 
     override fun onDreamingStopped() {
         Bg.main.removeCallbacks(next)
+        clockTicker.stop()
+        VideoClips.cancel() // nothing keeps downloading once the screensaver is gone
         token++
-        if (::wall.isInitialized) { wall.onHidden(); wall.releaseImages() }
+        playingClip = false
+        if (::wall.isInitialized) { wall.hideVideo(); wall.onHidden(); wall.releaseImages() }
         super.onDreamingStopped()
     }
 
     override fun onDetachedFromWindow() {
         Bg.main.removeCallbacks(next)
+        clockTicker.stop()
         super.onDetachedFromWindow()
     }
 
     companion object {
         private const val ROTATE_MS = 60_000L
+        private const val PHOTOS_BETWEEN = 2
     }
 }

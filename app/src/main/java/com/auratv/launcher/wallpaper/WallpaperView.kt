@@ -126,7 +126,11 @@ class WallpaperView(context: Context) : FrameLayout(context) {
 
     // ---------------- video ----------------
 
-    fun showVideo(path: String, listener: VideoLoopPlayer.Listener) {
+    /** Extra zoom over centre-crop, e.g. 1.03 to hide a thin border baked into a clip. */
+    private var videoZoom = 1f
+
+    fun showVideo(path: String, listener: VideoLoopPlayer.Listener, zoom: Float = 1f) {
+        videoZoom = zoom.coerceIn(1f, 1.3f)
         videoPath = path
         videoListener = listener
         stopMotion()
@@ -190,7 +194,7 @@ class WallpaperView(context: Context) : FrameLayout(context) {
     /** Centre-crop the video by oversizing the SurfaceView (the window clips the excess). */
     private fun coverVideo(sv: SurfaceView, vw: Int, vh: Int) {
         if (width == 0 || height == 0 || vw <= 0 || vh <= 0) return
-        val scale = max(width.toFloat() / vw, height.toFloat() / vh)
+        val scale = max(width.toFloat() / vw, height.toFloat() / vh) * videoZoom
         val lp = sv.layoutParams as LayoutParams
         lp.width = (vw * scale).toInt()
         lp.height = (vh * scale).toInt()
