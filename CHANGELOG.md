@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.8.3 — Video screensaver and a Back fix (2026-12-02)
+
+Version code 23.
+
+- **Video clips in the screensaver.** Short Earth-from-space clips (NASA's Earth Views from the Space Station) and
+  time-lapses from Wikimedia Commons now play between photos: a clip, two photos, the next clip, with a fade
+  through black. Each TV downloads a copy its hardware decoder can play at the screen's own size (720p or 1080p;
+  60 fps only on TVs that aren't low-RAM). If a TV starts dropping frames, the rest of that session is photos only.
+  GlowHome keeps up to 6 clips (150 MB at most) and adds up to 3 new ones a day.
+- **Fresher photos.** The screensaver now mixes Wikipedia pictures of the day from random days of the past year
+  with NASA Image Library photos, instead of Bing's single photo of the day. Photos not shown yet come first; GlowHome
+  remembers the last 500 it showed.
+- Screensaver photos and clips download only while the screensaver is on screen, never from Home.
+- Captions decode HTML codes, leave out © on free licences, and show tidier time-lapse titles. The screensaver clock
+  uses Home's own minute ticker, so it can't freeze after a standby.
+- **Remote Buttons: Back no longer loops.** With a button remapped (for example YouTube → another YouTube app), Back
+  from the replacement app went back into it instead of Home. The replacement now opens on top of Home, so Back goes
+  Home. Verified on the Android 12 TV emulator (Back loop before, Home after, in all four scenarios checked).
+- 108 unit tests pass (debug and release). The signed 0.8.2 APK upgraded in place to 0.8.3 on an API 25 emulator with
+  all eight upgrade checks passing (same app identity, settings kept). The screensaver ran on a TCL Android TV 9
+  (720p, low-RAM) with no dropped frames on clips. Not yet tested on a Fire TV.
+
 ## 0.8.2 — Home button fix for Fire OS 8 (2026-11-29)
 
 - **Fire OS 8 Home button fix.** On Android 10 and later (Fire OS 8, e.g. Fire TV Stick 4K Max 2nd gen)

@@ -30,7 +30,14 @@ Step-by-step: [Quick install (no computer)](#quick-install-no-computer) ·
 
 ![GlowHome TV home screen on a Fire TV](docs/home.png)
 
-## ✨ New in 0.8.2
+## ✨ New in 0.8.3
+
+| | |
+|---|---|
+| 🌍 **Video screensaver** | Earth from the Space Station and time-lapses play between photos, picked to suit your TV's screen and decoder. Photos now mix Wikipedia and NASA, with ones you haven't seen first. [About the screensaver](#screensaver) |
+| 🔙 **Back from a remapped button** | Back from an app opened by a remapped button now goes Home instead of looping back into it. |
+
+**Also in 0.8.2:**
 
 | | |
 |---|---|
@@ -58,7 +65,7 @@ Step-by-step: [Quick install (no computer)](#quick-install-no-computer) ·
   slow or low-memory TV it picks the lightest setup by itself.
 - **Works with any standard remote.** Arrows, Select, Back, Home and Menu are all you need.
 - **Private.** No accounts, telemetry or ads. Your PIN and kids settings never leave the TV. The only
-  time it uses the internet is for the optional screensaver photo (see [Privacy](#privacy)).
+  time it uses the internet is for the optional screensaver photos and clips (see [Privacy](#privacy)).
 - **Open source** under the [MIT license](LICENSE).
 
 ---
@@ -337,10 +344,15 @@ does and what turning it off costs, and open a pull request.
 
 ### Screensaver
 
-GlowHome includes a screensaver that shows a photo of the day (from Bing, Wikipedia or NASA) with
-the time, or GlowHome's own built-in artwork when offline. Choose **GlowHome TV** in your TV's
-screensaver (Daydream) settings to use it. Photos are only downloaded if GlowHome is actually your
-chosen screensaver.
+GlowHome includes a screensaver with the time and date over photos and short video clips: Wikipedia
+pictures of the day and NASA photos, plus Earth from the Space Station (NASA) and time-lapses from
+Wikimedia Commons, each with its title and credit. Photos you haven't seen yet come first. Before
+anything has downloaded, or when offline, it shows GlowHome's own built-in artwork.
+
+Choose **GlowHome TV** in your TV's screensaver (Daydream) settings to use it. Everything downloads
+only while the screensaver is on screen. Clips are picked to suit your TV (720p or 1080p, and 60 fps
+only on TVs with enough memory); if a TV can't keep up, that session switches to photos only.
+GlowHome keeps up to 6 clips, 150 MB at most.
 
 ---
 
@@ -418,8 +430,8 @@ per app in your browser (at http://localhost:8765).
 
 GlowHome has no accounts, analytics, ads or crash reporting, and sends nothing about you anywhere.
 
-**Network:** the only network use is the screensaver's photo of the day (Bing, Wikipedia or
-NASA), and only while GlowHome is your chosen screensaver.
+**Network:** the only network use is the screensaver's photos and clips (Wikipedia, NASA and
+Wikimedia Commons), and only while GlowHome's screensaver is on screen.
 
 **Why each permission is needed:**
 
@@ -430,7 +442,7 @@ NASA), and only while GlowHome is your chosen screensaver.
 | Location (`ACCESS_COARSE_LOCATION`) | Only to show your Wi-Fi network's name in the top bar (Android 8.1+ requires it for that). GlowHome never reads your location. Say no and the chip just shows "Wi-Fi" |
 | Storage | Backup and restore of GlowHome's settings |
 | Start at boot, foreground service | Restarting the shared watcher after a reboot when Home redirect or a button mapping is enabled |
-| Internet | The screensaver photo |
+| Internet | The screensaver photos and clips |
 
 ---
 
@@ -527,7 +539,7 @@ app/src/main/java/com/auratv/launcher/
   AuraApp.kt                  app start: settings, app list, tile cache, install/uninstall events
   apps/                       finding apps, ordering, tiles and their cache, recent apps
   redirect/                   Fire TV Home button redirect, boot receiver, instant mode
-  screensaver/                photo-of-the-day screensaver
+  screensaver/                photo and video screensaver
   settings/                   saved settings, themes, DeviceProfile (per-TV tuning)
   ui/                         home screen, rows, grid, All Apps, menus, settings screens, focus style
   wallpaper/                  backgrounds and built-in artwork
