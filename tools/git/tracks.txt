@@ -1,0 +1,4 @@
+# Release tracks: <track>: <folders whose changes count for it>. Tags are <track>-X.Y.Z.
+# Leave empty for one track tagged vX.Y.Z. Example:
+# ios: App/ Shared/
+# android: android/ Shared/
