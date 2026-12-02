@@ -183,7 +183,10 @@ class HomeRedirectService : Service() {
     private fun launchReplacement(pkg: String) {
         val intent = packageManager.getLeanbackLaunchIntentForPackage(pkg) ?: packageManager.getLaunchIntentForPackage(pkg) ?: return
         try {
-            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            // TASK_ON_HOME: the replacement opens on top of Home, not on top of the app it replaces.
+            // Otherwise Back reveals that app (say YouTube), which reads as another press and
+            // reopens the replacement: a loop the owner hit with YouTube → TizenTube.
+            startActivity(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_TASK_ON_HOME))
         } catch (e: RuntimeException) {
             Log.w(RedirectRuntime.TAG, "Replacement app could not open", e)
         }
