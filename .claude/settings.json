@@ -1,0 +1,16 @@
+{
+  "hooks": {
+    "SessionStart": [
+      {
+        "matcher": "startup|resume",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "d=\"$CLAUDE_PROJECT_DIR/Tools/git\"; [ -f \"$d/sweep.py\" ] && python3 \"$d/sweep.py\" --quiet; [ -f \"$d/status.py\" ] && python3 \"$d/status.py\" --short; true",
+            "timeout": 60
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -47,3 +47,7 @@ bugreport*.zip
 # --- Personal notes (device lists, measurements of your own TVs) ---
 private/
 reports/
+
+# repo-hygiene: throwaway output and local-only Claude files
+.scratch/
+.claude/worktrees/
